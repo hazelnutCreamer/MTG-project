@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>MTG Commander Bracket — 2 Mana Legendaries</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #c9a84c;
+    --gold-light: #e8cf8a;
+    --gold-dim: #7a6230;
+    --bg: #0e0c0a;
+    --bg2: #161310;
+    --bg3: #1e1a14;
+    --bg4: #252018;
+    --border: rgba(201,168,76,0.18);
+    --border-hover: rgba(201,168,76,0.45);
+    --text: #e8dfc8;
+    --text-muted: #8a7e65;
+    --text-dim: #554e3a;
+    --red: #c84040;
+    --green: #3aaa5e;
+    --blue: #3a8fd1;
+    --white-mana: #d4b84a;
+    --black-mana: #9b6dbd;
+    --radius: 6px;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Crimson Pro', Georgia, serif;
+    font-size: 16px;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+
+  /* ── Header ── */
+  header {
+    padding: 2.5rem 2rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, rgba(201,168,76,0.06) 0%, transparent 100%);
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  header h1 {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.4rem, 4vw, 2.2rem);
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.04em;
+    margin-bottom: 4px;
+  }
+  header p {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-style: italic;
+  }
+
+  /* ── Layout ── */
+  #app {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 1.5rem 1.25rem 4rem;
+  }
+
+  /* ── Stats bar ── */
+  .stats-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 1.25rem 0;
+  }
+  .stat {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 6px 14px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+  .stat strong { color: var(--gold); font-weight: 400; }
+
+  /* ── Progress bar ── */
+  .progress-wrap {
+    height: 3px;
+    background: var(--bg4);
+    border-radius: 2px;
+    margin-bottom: 1.25rem;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+    border-radius: 2px;
+    transition: width 0.4s ease;
+  }
+
+  /* ── Round tabs ── */
+  .tabs {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 1.25rem;
+  }
+  .tab {
+    padding: 5px 13px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    font-family: 'Crimson Pro', serif;
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--text-muted);
+    background: transparent;
+    transition: all 0.15s;
+  }
+  .tab:hover { border-color: var(--border-hover); color: var(--text); }
+  .tab.active {
+    background: rgba(201,168,76,0.12);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+  .tab.done { color: var(--green); border-color: rgba(58,170,94,0.35); }
+
+  /* ── Matchup cards ── */
+  .matchups { display: flex; flex-direction: column; gap: 10px; }
+
+  .matchup {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--bg2);
+    overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .matchup:not(.decided):hover { border-color: var(--border-hover); }
+  .matchup.decided { opacity: 0.55; }
+
+  .matchup-num {
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    padding: 5px 14px 0;
+    font-family: 'Cinzel', serif;
+  }
+
+  .sep { height: 1px; background: var(--border); }
+
+  .contestant {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 14px;
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  .contestant:hover { background: var(--bg3); }
+  .contestant.winner {
+    background: rgba(201,168,76,0.08) !important;
+    border-left: 3px solid var(--gold);
+    padding-left: 11px;
+  }
+  .contestant.loser { background: var(--bg2); }
+  .contestant.loser .name {
+    color: var(--text-dim);
+    text-decoration: line-through;
+  }
+
+  .color-pips { display: flex; gap: 3px; flex-shrink: 0; }
+  .pip {
+    width: 9px; height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+  }
+  .pip-W { background: #d4b84a; }
+  .pip-U { background: #3a8fd1; }
+  .pip-B { background: #9b6dbd; }
+  .pip-R { background: #e34234; }
+  .pip-G { background: #3aaa5e; }
+
+  .name {
+    font-size: 14px;
+    color: var(--text);
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    flex-shrink: 0;
+    font-style: italic;
+  }
+  .pick-btn {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    white-space: nowrap;
+    font-family: 'Crimson Pro', serif;
+    transition: all 0.12s;
+    flex-shrink: 0;
+  }
+  .pick-btn:hover {
+    border-color: var(--gold);
+    color: var(--gold);
+    background: rgba(201,168,76,0.08);
+  }
+  .contestant.winner .pick-btn,
+  .contestant.loser .pick-btn { display: none; }
+
+  /* ── Advance button ── */
+  .advance-btn {
+    margin-top: 1.25rem;
+    padding: 10px 24px;
+    border: 1px solid var(--gold-dim);
+    border-radius: var(--radius);
+    background: rgba(201,168,76,0.07);
+    color: var(--gold);
+    font-family: 'Cinzel', serif;
+    font-size: 14px;
+    letter-spacing: 0.04em;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: block;
+    width: 100%;
+  }
+  .advance-btn:hover {
+    background: rgba(201,168,76,0.15);
+    border-color: var(--gold);
+  }
+
+  /* ── Champion banner ── */
+  .champion-banner {
+    margin-top: 1.5rem;
+    text-align: center;
+    padding: 2.5rem 1.5rem;
+    border: 1px solid var(--gold-dim);
+    border-radius: var(--radius);
+    background: linear-gradient(160deg, rgba(201,168,76,0.07), transparent 60%);
+    position: relative;
+    overflow: hidden;
+  }
+  .champion-banner::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+  .champion-label {
+    font-family: 'Cinzel', serif;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+  }
+  .champion-name {
+    font-family: 'Cinzel', serif;
+    font-size: clamp(1.3rem, 4vw, 2rem);
+    font-weight: 600;
+    color: var(--gold);
+    margin-bottom: 8px;
+  }
+  .champion-meta {
+    font-size: 14px;
+    color: var(--text-muted);
+    font-style: italic;
+    margin-bottom: 14px;
+  }
+  .champion-text {
+    font-size: 13px;
+    color: var(--text-muted);
+    max-width: 480px;
+    margin: 0 auto 18px;
+    line-height: 1.7;
+    border-top: 1px solid var(--border);
+    padding-top: 14px;
+  }
+  .restart-btn {
+    padding: 8px 20px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: 'Cinzel', serif;
+    font-size: 12px;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: all 0.15s;
+  }
+  .restart-btn:hover { border-color: var(--gold-dim); color: var(--gold); }
+
+  @media (max-width: 500px) {
+    .meta { display: none; }
+    header { padding: 1.5rem 1rem 1rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Commander Bracket</h1>
+  <p>2 Mana Legendary Creatures &mdash; Single Elimination</p>
+</header>
+
+<div id="app">
+  <div class="stats-bar">
+    <div class="stat">Round <strong id="stat-round">1</strong> of <strong id="stat-total">8</strong></div>
+    <div class="stat">Field: <strong id="stat-remaining">256</strong></div>
+    <div class="stat">Decided: <strong id="stat-decided">0 / 128</strong></div>
+  </div>
+  <div class="progress-wrap"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+  <div class="tabs" id="tabs"></div>
+  <div class="matchups" id="matchups"></div>
+  <div id="champion"></div>
+</div>
+
+<script>
+const RAW = [
+  ["A-Dorothea, Vengeful Victim","UW","Spirit","4/4","Flying, Disturb"],
+  ["A-Krydle of Baldur's Gate","BU","Human Elf Rogue","1/3","Combat damage drain + scry"],
+  ["A-Mishra, Excavation Prodigy","R","Human Artificer","2/1","Loot, discard artifacts → {R}{R}"],
+  ["A-Nael, Avizoa Aeronaut","GU","Elf Scout","2/2","Flying, domain damage draw"],
+  ["A-Urza, Powerstone Prodigy","U","Human Artificer","1/3","Loot, artifact discard → Powerstone"],
+  ["Abigale, Eloquent First-Year","BW","Bird Bard","1/1","Flying, first strike, lifelink transfer"],
+  ["Adelbert Steiner","W","Human Knight","2/1","Lifelink, +1/+1 per Equipment"],
+  ["Adric, Mathematical Genius","U","Human Artificer","1/1","Copy abilities, counter abilities, Doctor's companion"],
+  ["Agatha of the Vile Cauldron","GR","Human Warlock","1/1","Activated abilities cost less, pump creatures"],
+  ["Ajani, Nacatl Pariah","W","Cat Warrior","1/2","ETB token, transform when Cats die"],
+  ["Akiri, Line-Slinger","RW","Kor Soldier Ally","0/3","First strike, vigilance, +1/+0 per artifact, Partner"],
+  ["Amalia Benavides Aguirre","BW","Vampire Scout","2/2","Ward 3 life, explores on life gain"],
+  ["Ambrosia Whiteheart","W","Bird","2/2","Flash, ETB bounce, Landfall +1/+0"],
+  ["Anafenza, Kin-Tree Spirit","W","Spirit Soldier","2/2","Bolster 1 on nontoken creature ETB"],
+  ["Ano'thr, Equipment Commander","RW","Kor Warrior","2/2","Choose 2 Equipment synergy abilities"],
+  ["Aphelia, Viper Whisperer","B","Gorgon Assassin","1/3","Deathtouch, attack → Snake token, drain half life"],
+  ["Aphemia, the Cacophony","B","Harpy","2/1","Flying, exile enchantment → Zombie token"],
+  ["April O'Neil, Kunoichi Trainee","W","Human Ninja","2/2","ETB scry 2, unblockable by power 3+"],
+  ["April O'Neil, Live on the Scene","U","Human Detective","2/1","Mutant/Ninja ETB → investigate, Partner"],
+  ["Arabella, Abandoned Doll","RW","Toy","1/3","Attack → X damage/life where X = small creatures"],
+  ["Arbaaz Mir","RW","Human Assassin","2/2","Historic ETB → 1 damage each opp, gain 1 life"],
+  ["Ardoz, Cobbler of War","R","Goblin Shaman","1/1","Haste, creatures ETB +2/+0, make Goblins"],
+  ["Arek, False Goldwarden","BW","Human Cleric","2/2","Intensify counters, sacrifice for X life drain"],
+  ["Arius, Flyby Trawler","RU","Shark Pirate","1/1","Flying trample, seek on attack, discard → +1/+1"],
+  ["Arvad the Cursed","BW","Vampire Knight","2/2","Deathtouch, lifelink; other legendaries +2/+2"],
+  ["Ashiok, Wicked Manipulator","BU","Nightmare","3/3","Pay life instead of card; exile → Nightmare tokens"],
+  ["Atla Palani, Nest Tender","RGW","Human Shaman","2/3","Make Egg tokens; Egg dies → free creature"],
+  ["Aven Interrupter","W","Bird Cleric","2/1","Flash, flying; ETB exile nonland; cast from exile cost more"],
+  ["Azami, Lady of Scrolls","U","Human Wizard","0/2","Tap Wizard → draw card"],
+  ["Azusa, Lost but Seeking","G","Human Monk","1/2","Play two additional lands per turn"],
+  ["Baral, Chief of Compliance","U","Human Wizard","1/3","Instants/sorceries cost {1} less; loot on counter"],
+  ["Barrowin of Clan Undurr","W","Dwarf Cleric","2/3","Lifelink; return small creature from graveyard on attack"],
+  ["Bartel Runeaxe","BRG","Warrior","5/5","Haste, no reanimation"],
+  ["Bilbo, Birthday Celebrant","W","Halfling Citizen","1/1","ETB → investigate, life, draw"],
+  ["Bilbo, Retired Burglar","W","Halfling Scout","1/1","Haste; ring tempts on attack; find The One Ring"],
+  ["Bladewing the Risen","BR","Zombie Dragon","4/4","Flying; ETB reanimate Dragon; pump all Dragons"],
+  ["Boromir, Warden of the Tower","W","Human Soldier","3/3","Ward sacrifice; stop copying; sacrifice to counter"],
+  ["Bountiful Progenitor","G","Elf","2/5","ETB and attack → create creature copy tokens"],
+  ["Brimaz, King of Oreskos","W","Cat Soldier","3/4","Vigilance; attack/block → Cat Soldier tokens"],
+  ["Cadric, Soul Kindler","RW","Dwarf Cleric","3/3","Historic ETB → hasty token copy; legend rule doesn't apply"],
+  ["Calix, Guided by Fate","GW","Human Enchanter","3/3","Double strike; enchanted creature → constellation Sagas"],
+  ["Captain Lannery Storm","R","Human Pirate","2/2","Haste; attack → Treasure; sac Treasure → +1/+0"],
+  ["Cathar Commando","W","Human Soldier","3/1","Flash, first strike; sacrifice → destroy artifact/enchant"],
+  ["Cecily, Haunted Mage","U","Human Wizard","1/3","Instants from grave; revenge when you lose life"],
+  ["Chainer, Nightmare Adept","BR","Human Minion","3/2","Discard → reanimate with haste; non-Nightmare cost less"],
+  ["Chandra, Dressed to Kill","R","Human Shaman","1/2","Exile top; add {R} on Chandra ETB; exile-cast trigger"],
+  ["Chulane, Teller of Tales","GWU","Human Druid","2/4","Creature ETB → draw + play land"],
+  ["Cinderella","W","Human","2/1","Equip with Pumpkin Coach at nightfall"],
+  ["Clavileno, First of the Blessed","BR","Vampire Knight","3/3","Flying; humans become Vampires; attack → draw/lose life"],
+  ["Corpse Knight","BW","Zombie Knight","2/2","Other creature ETB → each opp loses 1 life"],
+  ["Cosima, God of the Voyage","GU","God","2/4","Leave lands unlocked; return → draw = islands crossed"],
+  ["Darien, King of Kjeldor","W","Human Soldier","3/3","Damage you take → white Soldier tokens"],
+  ["Dargo, the Shipwrecker","BR","Giant Pirate","7/5","Trample; gets cheaper per sac"],
+  ["Delina, Wild Mage","R","Elf Shaman","3/2","Attack → copy creature; roll to repeat"],
+  ["Dennick, Pious Apprentice","WU","Human Soldier","2/3","Creatures can't be put in GY from anywhere; investigate on die"],
+  ["Dina, Soul Steeper","BG","Dryad Druid","1/3","Life gain → drain 1; sac creature → drain equal to power"],
+  ["Disa the Restless","BG","Human Knight","3/3","Lhurgoyf type + power check; ETB/die → Lhurgoyf from GY"],
+  ["Dockside Extortionist","R","Goblin Pirate","1/2","ETB → Treasures equal opp artifacts/enchantments"],
+  ["Dora the Explorer","WG","Human","2/2","Explore synergy, adventure buddy"],
+  ["Drannith Magistrate","W","Human Wizard","1/3","Opponents can't cast from outside hand"],
+  ["Drizzt Do'Urden","GW","Elf Ranger","3/3","Double strike; ETB → Guenhwyvar token; Guenhwyvar ETB → +1/+1 counters"],
+  ["Drogskol Reaver","WU","Spirit","4/4","Flying, double strike, lifelink; draw on life gain"],
+  ["Edric, Spymaster of Trest","GU","Elf Rogue","2/2","Deal damage to opp → each player who did may draw"],
+  ["Eight-and-a-Half-Tails","W","Fox Cleric","2/2","Add white, protection from white"],
+  ["Elmar, Ulvenwald Informant","GU","Human Scout","2/2","ETB investigate; clue sac → search"],
+  ["Emry, Lurker of the Loch","U","Merfolk Wizard","1/2","Cheaper per artifact; ETB mill; tap → cast artifact from GY"],
+  ["Ertai Resurrected","BU","Human Wizard","3/2","Flash; ETB counter or discard; opponent counters → draw"],
+  ["Esper Sentinel","W","Human Soldier","1/1","Tax opponents' first noncreature spell each turn"],
+  ["Esika, God of the Tree","G","Legendary God","1/4","Vigilance; legendaries get vigilance and tap for mana"],
+  ["Extus, Oriq Overlord","BRW","Human Warlock","2/4","Double strike; Magecraft → reanimate creature"],
+  ["Ezio Auditore da Firenze","BW","Human Assassin","3/3","Deathtouch; first upkeep damage → draw; opp at 3 = treasure"],
+  ["Ezio, Blade of Vengeance","B","Human Assassin","4/4","Double strike, deathtouch; lethal → assassinate creature"],
+  ["Ezio, Vanguard Assassin","BW","Human Assassin","3/3","Menace, deathtouch; on damage → exile instant/sorcery from GY"],
+  ["Farideh, Devil's Chosen","BR","Tiefling Warlock","2/3","Flying; roll dice when you roll dice; pact deals damage"],
+  ["Feather, the Redeemed","RW","Angel","3/4","Flying; targeting your creature → exile spell, return next upkeep"],
+  ["Feline Sovereign","G","Cat","2/1","Cats get +1/+1; destroy enchantments on death of opp's creature"],
+  ["Firja, Judge of Valor","BW","Angel Cleric","2/3","Flying; cast 2 spells → draw/reanimate small creature"],
+  ["Florian, Voldaren Scion","BR","Vampire Noble","3/2","First strike; end of combat, look top X (damage dealt)"],
+  ["Frodo, Adventurous Hobbit","GW","Halfling Scout","1/1","Ring tempts; party bonus; evades bigger creatures"],
+  ["Frodo, Determined Hero","W","Halfling Scout","1/3","Ward—sacrifice; ring tempts; indestructible at full ring"],
+  ["Frodo, Sauron's Bane","BW","Halfling Scout","1/3","ETB corrupt; life-damage balance for final blow"],
+  ["Fugitive Wizard","U","Human Wizard","1/1","Just a small wizard"],
+  ["Garth One-Eye","WUBRG","Human Wizard","5/5","Tap → cast legendary spells from history"],
+  ["Geralf, Visionary Stitcher","BU","Human Wizard","1/4","Tap, sac creature → make Blue Zombie X/X"],
+  ["Gishath, Sun's Avatar","RGW","Dinosaur Avatar","5/5","Vigilance, trample, haste; damage → reveal/cheat Dinosaurs"],
+  ["Gix, Yawgmoth Praetor","B","Phyrexian Praetor","3/3","Menace; opp creatures deal damage → you draw; exile to draw more"],
+  ["Glissa Sunslayer","BG","Phyrexian Zombie Elf","3/3","First strike, deathtouch; combat damage → counter/enchant/draw"],
+  ["Glissa, the Traitor","BG","Zombie Elf","3/3","First strike, deathtouch; opp creature dies → artifact from GY"],
+  ["Gonti, Lord of Luxury","B","Aetherborn Rogue","2/3","Deathtouch; ETB exile opp top 4, cast one"],
+  ["Goro-Goro, Disciple of Ryusei","R","Goblin Shaman","2/2","Haste; creature gains haste; 5 exp → Dragon tokens"],
+  ["Goro-Goro and Satoru","BR","Goblin Human","3/3","Haste; ninjutsu or unblocked → Dragon tokens; unblock small"],
+  ["Grenzo, Dungeon Warden","BR","Goblin Rogue","2/2","ETB X counters; tap → mill, cheat bottom if power ≤ X"],
+  ["Grim Hireling","B","Human Rogue","3/2","Combat damage to player → Treasure; sac Treasures → drain"],
+  ["Grymforge Gnome","U","Gnome Artificer","1/2","ETB seek noncreature artifact; sac → untap artifact"],
+  ["Gut, True Soul Zealot","BR","Goblin Shaman","2/1","Menace; sacrifice creature → 3/1 Skeleton token with menace"],
+  ["Haktos the Unscarred","RW","Human Warrior","6/1","Haste; protection from all CMC except one random number"],
+  ["Halana and Alena, Partners","RG","Human Scout Ranger","2/3","First strike; ETB/attack → +1/+1 counters; Partner"],
+  ["Hamza, Guardian of Arashin","GW","Human Warrior","5/5","Creatures with counters cost less; creatures enter with +1/+1"],
+  ["Hazezon, Shaper of Sand","RGW","Human Warrior","3/4","Desert ETB → make Warriors; Warriors → Deserts on leave"],
+  ["Head of Vecna","BU","Horror","2/4","Sacrifice gives draw; pay life to avoid sacrifice"],
+  ["Heliod, Sun-Crowned","W","God","5/6","Indestructible when devoted; life gain → +1/+1 counter; give lifelink"],
+  ["Henzie 'Toolbox' Torre","BRG","Demon","3/3","Blitz discounts; creatures blitzed → draw on death"],
+  ["Hofri Ghostforge","RW","Dwarf Cleric","4/5","Spirits get +1/+1 haste; nontoken creature dies → Spirit copy"],
+  ["Hogaak, Arisen Necropolis","BG","Avatar","8/8","Convoke and delve; can't spend mana; returns from GY"],
+  ["Hoggle, Junk Dealer","BR","Dwarf","2/2","Goblins ETB from yard; sacrifice artifact for Goblins"],
+  ["Homura, Human Ascendant","R","Human Monk","4/4","Flying; if in GY when creature dies → flip to enchant all"],
+  ["Hope of Ghirapur","U","Thopter","1/1","Flying, sacrifice → opp can't cast noncreature spells"],
+  ["Ihsan's Shade","B","Shade Knight","3/4","Protection from white"],
+  ["Iname, Death Aspect","B","Spirit","4/4","ETB put all Spirit cards from lib to GY"],
+  ["Inga and Esika","GWU","Human God","4/3","Vigilance; tap → scry; tap 3 → draw 3"],
+  ["Isamaru, Hound of Konda","W","Dog","2/2","Vanilla 2/2"],
+  ["Isperia the Inscrutable","WU","Sphinx","3/6","Flying; deal damage → name card, search if opp has it"],
+  ["Isu the Abominable","W","Human","5/5","When you gain life or attack, gain more counters"],
+  ["Ivy, Gleeful Spellthief","GU","Faerie Rogue","1/1","Copy spells that target only opp creatures to also hit yours"],
+  ["Jacchaeus, Anointed Blade","GW","Human Knight","2/2","Double strike; ETB search Equipment; equip free"],
+  ["Jace, Vryn's Prodigy","U","Human Wizard","0/2","Loot; exile when 5+ in GY → transform to Jace planeswalker"],
+  ["Jaxis, the Troublemaker","R","Human Warrior","3/1","Discard → hasty copy, blitz; draw on death"],
+  ["Jodah, the Unifier","WUBRG","Human Wizard","5/5","Cascade cascade cascade..."],
+  ["Johanna, First to the Font","W","Human Cleric","2/2","Lifelink; creatures you control have lifelink as long as you gained 3+ life this turn"],
+  ["Jor Kadeen, First Goldwarden","RW","Human Warrior","2/2","Starts at 0 intensity; intensity counter growing; high intensity → pump team"],
+  ["Kari Zev, Skyship Raider","R","Human Pirate","1/3","First strike, menace; attack → legendary Ragavan token"],
+  ["Kaya the Inexorable","BW","Human Rogue","3/4","Exile nontoken creature → ghost counter; GY → phantom hand cast"],
+  ["Kaza, Roil Chaser","UR","Human Wizard","2/2","Flying; each Wizard you control makes instants/sorceries cheaper"],
+  ["Kenrith, the Returned King","W","Human Noble","5/5","5 activated abilities (one per color) for 3 mana each"],
+  ["Kess, Dissident Mage","BUR","Human Wizard","3/4","Flying; cast instant/sorcery from GY once per turn"],
+  ["Kibo, Uktabi Prince","RG","Monkey","2/2","ETB Banana artifact; artifacts → Monkey tokens; each gets buff"],
+  ["Kimchi","BW","Bat Dog","1/1","Flying, deathtouch"],
+  ["Kinnan, Bonder Prodigy","GU","Human Druid","2/2","Nonland mana gets {1} extra; {5}: look 5, put nonhuman permanent"],
+  ["Kira, Great Glass-Spinner","U","Spirit","2/2","Flying; creatures have 'sacrifice to counter first spell/ability per turn'"],
+  ["Kogla and Yidaro","GRU","Ape Turtle","7/7","Trample; ETB destroy artifact/enchantment; return to hand to cycle"],
+  ["Koll, the Forgemaster","RW","Dwarf Warrior","1/2","Nontoken enchanted/equipped creature dies → return to hand; tokens get +1/+1"],
+  ["Korvold, Fae-Cursed King","BRG","Dragon Noble","4/4","Flying; whenever you sacrifice, gets bigger and draws"],
+  ["Krydle of Baldur's Gate","BU","Human Elf Rogue","1/3","Combat damage: opp mills/loses life, you gain/scry"],
+  ["Kudro of Clan Wilding","G","Human Warrior","2/3","ETB counter; get +1/+1 counters based on land types"],
+  ["Kumena, Tyrant of Orazca","GU","Merfolk Shaman","2/2","Tap 1 Merfolk → unblock Kumena; tap 3 → put counters; tap 5 → draw"],
+  ["Lagrella, the Magpie","GWU","Human Soldier","2/3","ETB exile creatures (yours and opps); leave → return"],
+  ["Lathril, Blade of the Elves","BG","Elf Noble","2/3","Menace; attack → Elf tokens; tap 10 Elves → drain 10 each opp"],
+  ["Lazav, Dimir Mastermind","BU","Shapeshifter","3/3","Hexproof; when opp creature hits GY, can become a copy"],
+  ["Leori, Sparktouched Hunter","RW","Cat Soldier","3/3","Whenever you cast a legendary spell, deal 2 damage"],
+  ["Licia, Sanguine Tribune","BRW","Vampire Soldier","4/4","First strike, lifelink; cost reduction for life gained; pay 5 → +1/+1 counters"],
+  ["Lim-Dûl the Necromancer","BU","Human Wizard","4/4","Creatures dying go to him as Zombies (pay life/mana)"],
+  ["Linvala, Keeper of Silence","W","Angel","3/4","Flying; opponent's creature activated abilities don't work"],
+  ["Liora, Masterful Tactician","W","Human Soldier","1/3","Partner; target each combat; double attack with that creature"],
+  ["Lita, Mechanical Engineer","WU","Human Artificer","3/3","Vehicle crew triggers counter gains; Vehicles get haste"],
+  ["Lurrus of the Dream-Den","BW","Nightmare Cat","3/2","Lifelink; cast small permanents from GY each turn"],
+  ["Lutri, the Spellchaser","RU","Elemental Otter","3/2","Flash, haste; ETB copy instant/sorcery you cast; companion (no duplicates)"],
+  ["Maeve, Insidious Singer","BU","Human Rogue","1/3","Deathtouch; deal damage → gain control of creature"],
+  ["Magda, Brazen Outlaw","R","Dwarf Warrior","2/1","Dwarves get +1/+0; Dwarf tap → Treasure; 5 Treasures → Dragon/artifact"],
+  ["Malcolm, Keen-Eyed Navigator","BU","Siren Scout","2/2","Flying; Pirate deals damage to opp → Treasure; Partner"],
+  ["Marchesa, the Black Rose","BUR","Human Wizard","3/3","Dethrone; creatures with +1/+1 counters return when they die"],
+  ["Master of the Pearl Trident","U","Merfolk","2/2","Merfolk get +1/+1 and islandwalk"],
+  ["Mavinda, Students' Advocate","W","Bird Wizard","1/3","Flying; cast instant/sorcery that targets your creature → if in GY, cast again for {6}"],
+  ["Merfolk Trickster","U","Merfolk Wizard","2/2","Flash; ETB tap creature, loses abilities until EOT"],
+  ["Mikaeus, the Lunarch","W","Human Cleric","0/0","ETB X counters; tap → +1/+1 counter to all; remove counter → distribute"],
+  ["Mikaeus, the Unhallowed","B","Zombie Cleric","5/5","Intimidate; humans -1/-1; non-Human undying"],
+  ["Minsc, Beloved Ranger","RGW","Human Ranger","3/3","ETB → Boo token; counters on Boo → to target; sac Boo → draw"],
+  ["Miirym, Sentinel Wyrm","GUR","Dragon Spirit","6/6","Flying, ward {3}; nontoken Dragon ETB → make token copy"],
+  ["Moraug, Fury of Akoum","R","Minotaur Warrior","6/6","Landfall → extra combat; untap each attacking creature"],
+  ["Morska, Undersea Sleuth","BU","Merfolk Detective","3/3","Investigate on clue sac; flash; untap with clue"],
+  ["Myrel, Shield of Argive","W","Human Soldier","3/4","Opp can't cast during your turn; attack → Soldier tokens per Soldier"],
+  ["Nashi, Moon Sage's Scion","B","Rat Monk","2/2","Menace; ninjutsu; raid → exile opp's top, cast this turn"],
+  ["Nashi, Night's Hunger","B","Rat Citizen","3/3","Menace; raid → mill; exile opp cards, pay life to cast them"],
+  ["Naomi, Pillar of Order","GW","Human Soldier","2/3","Gain life on permanents ETB; create token with enchantment or equipment"],
+  ["Neheb, Dreadhorde Champion","GR","Zombie Minotaur Warrior","5/4","Trample; combat damage → discard/draw; mana from discarded lands"],
+  ["Nethroi, Apex of Death","BGW","Cat Nightmare Beast","5/5","Mutate; deathtouch, lifelink; mutate → reanimate creatures total power ≤ 10"],
+  ["Niambi, Esteemed Speaker","WU","Human Cleric","2/2","Flash, ETB bounce another legendary, draw; tap, discard → lifegain"],
+  ["Nicol Bolas","BUR","Elder Dragon","7/7","Flying; opponent discards hand on damage"],
+  ["Nightmare Shepherd","B","Demon","4/4","Flying; your nontoken creature dies → token copy as Nightmare"],
+  ["Nils, Discipline Enforcer","W","Human Cleric","1/4","Creatures with counters can't attack you or your planeswalkers"],
+  ["Niv-Mizzet, Parun","UR","Dragon Wizard","5/5","Flying; draw → deal 1 dmg; instant/sorcery cast → draw"],
+  ["Niv-Mizzet, the Firemind","UR","Dragon Wizard","4/4","Flying; draw → deal 1 dmg; tap → draw"],
+  ["Noyan Dar, Roil Shaper","WU","Merfolk Ally","4/3","Instant/sorcery → animate a land with counters"],
+  ["Odric, Lunarch Marshal","W","Human Soldier","3/3","Share all keyword abilities among your creatures"],
+  ["Orah, Skyclave Hierophant","BW","Kor Cleric","3/3","Lifelink; Cleric dies → return smaller Cleric from GY"],
+  ["Oswald Fiddlebender","W","Gnome Artificer","2/2","Sac artifact → search artifact with 1 higher CMC"],
+  ["Pako, Arcane Retriever","RG","Elemental Hound","3/3","Haste; attack → exile top 3 per opp; partner"],
+  ["Plargg, Dean of Chaos","R","Orc Shaman","2/2","Pay 2 discard → seek nonlegendary nonland card under 4 cmc; pay 6 → random from lib; partner-dean"],
+  ["Polukranos Reborn","BGW","Hydra Serpent","4/5","Reach; transform when 4 +1/+1 counters"],
+  ["Praesi, Pact Broker","BW","Human Warlock","2/3","When you gain life, create a contract token"],
+  ["Preston, the Vanisher","W","Rabbit Wizard","3/3","Nontoken creature of yours exiled → White Rabbit token"],
+  ["Progenitor Mimic","GU","Shapeshifter","0/0","Clone that copies and makes tokens of itself at upkeep"],
+  ["Prosper, Tome-Bound","BR","Tiefling Warlock","1/4","Mystic Arcanum; exile-cast → Treasure"],
+  ["Purphoros, God of the Forge","R","God","6/5","Indestructible when devoted; creature ETB → 2 damage each opp; pump"],
+  ["Queenclaw","BW","Vampire Cat","2/3","Deathtouch; Cats on death → Vampire Cat tokens"],
+  ["Ragavan, Nimble Pilferer","R","Monkey Pirate","2/1","Dash; deal damage → Treasure + exile/cast opp's top card"],
+  ["Rashmi, Eternities Crafter","GU","Elf Druid","2/3","First spell each turn → reveal top; if cheaper, cast free; draw"],
+  ["Rankle, Master of Pranks","B","Faerie Rogue","3/3","Flying, haste; deal damage → choose: discard/sacrifice/draw+lose life"],
+  ["Reki, the History of Kamigawa","G","Human Shaman","1/2","Cast legendary spell → draw a card"],
+  ["Rem Karolus, Stalwart Slayer","RW","Human Knight","3/2","Flying; you're dealt damage → redirect to opp; spell deals damage → +1/+1 counters"],
+  ["Rograkh, Son of Rohgahh","R","Kobold Warrior","0/1","First strike, menace, trample; free to cast; Partner"],
+  ["Rowan, Scion of War","BR","Human Wizard","2/3","Life payment → reduce spells cost"],
+  ["Runadi, Behemoth Caller","G","Human Warrior","3/3","Reach; Dinosaur/Beast ETB → +1/+1 counter on it"],
+  ["Ryusei, the Falling Star","R","Dragon Spirit","5/5","Flying; when dies → 5 damage to each non-flying creature"],
+  ["Saheeli, the Gifted","UR","Human Artificer","3/2","Improvise; reduce artifact costs; token army"],
+  ["Saint Traft","WU","Human Cleric","2/2","Hexproof; attack → 4/4 Angel token (attack, exile after)"],
+  ["Samwise Gamgee","GW","Halfling Peasant","1/1","ETB create Food; historic creature enters → return Food from GY"],
+  ["Saruman of Many Colours","WU","Istari","3/3","Amass Orcs; copies amass trigger"],
+  ["Saruman, the White Hand","WU","Istari","3/4","Flying; for each spell you copy, amass 1"],
+  ["Satoru Umezawa","BU","Human Ninja","2/4","Any creature in hand gets ninjutsu {3}{U}{B}; ninjutsu → reveal and trigger"],
+  ["Sauron, the Dark Lord","BRUG","Maia","7/6","Trample, ward sacrifice; Ring tempts; opp discard when you cast"],
+  ["Scavenging Ooze","G","Ooze","2/2","Exile creature from GY → +1/+1 counter; life if opp's creature"],
+  ["Shanid, Sleepers' Scourge","BRW","Human Knight","2/3","Menace; legendary permanent ETB → draw; deal damage = red pips"],
+  ["Shorikai, Genesis Engine","WU","Vehicle","8/8","Pilot 1; pay to draw/discard and make Pilot token; doesn't tap to crew"],
+  ["Sidisi, Brood Tyrant","BGU","Naga Shaman","3/3","Creature ETB or mills → Zombie token; self-mill"],
+  ["Sigarda, Font of Blessings","GW","Angel","4/4","Flying; Humans/Angels have hexproof; look top for Human/Angel"],
+  ["Silvar, Devourer of the Free","BR","Cat Nightmare","4/2","Menace; sac Human → +1/+1 counter and indestructible"],
+  ["Siona, Captain of the Pyleas","GW","Human Soldier","2/2","ETB search for Aura; enchanted creature → Soldier token"],
+  ["Sisay, Weatherlight Captain","GW","Human Soldier","2/2","Tap (power = mana) → search and play legendary with lower CMC"],
+  ["Skrelv, Defector Mite","W","Phyrexian Mite","1/1","Toxic 1; {W}: give creature toxic 1 and protection from color until EOT"],
+  ["Slimefoot and Squee","BRG","Fungus Goblin","3/3","Madness; reanimate as you cast them; attack → draw/damage/life"],
+  ["Sokenzan Smelter","R","Human Artificer","2/2","Pay {1}, sac artifact → 3/1 Construct token with haste"],
+  ["Sram, Senior Edificer","W","Dwarf Advisor","2/2","Cast Aura, Equipment, Vehicle → draw card"],
+  ["Stangg, Echo Warrior","RG","Human Warrior","4/2","ETB → Stangg Echo copy as long as both live"],
+  ["Stellan, Roil Igniter","RU","Human Wizard","2/2","ETB investigate; snap back spells with clue sac"],
+  ["Surrak and Goreclaw","GU","Human Bear","5/4","Trample; cast creature → it gets haste; attack → search creature"],
+  ["Svyelun of Sea and Sky","U","Merfolk God","3/4","Indestructible if you control 2+ other Merfolk; Merfolk ETB → draw if you attacked"],
+  ["Sygg, River Cutthroat","BU","Merfolk Rogue","1/3","At end of turn, draw for each opp who lost 3+ life this turn"],
+  ["Tasha, the Witch Queen","BU","Human Warlock","4/4","Ward {3}; opp casts from nonhand → make Tasha copy; Warlock cast → draw"],
+  ["Tazri, Beacon of Unity","GW","Human Warrior","3/4","Party ability; free cast spell smaller than party count"],
+  ["Tegwyll, Duke of Splendor","BU","Faerie Noble","2/2","Flying; other Faeries get +1/+1 and draw on death"],
+  ["Teferi, Temporal Archmage","WU","Human Wizard","5/5","Tap permanents → draw; untap 4 each upkeep; emblem stops opp"],
+  ["Teshar, Ancestor's Apostle","W","Bird Cleric","2/2","Flying; cast historic → return creature with CMC ≤ 3 from GY"],
+  ["The Gitrog Monster","BG","Frog Horror","6/6","Deathtouch; draw on land death; sac land end step; sac land draw"],
+  ["The Scarecrow","WU","Scarecrow","2/4","Investigate on ETB; other investigators get +1/+1"],
+  ["Thrasios, Triton Hero","GU","Merfolk Wizard","1/3","Pay {4} → scry 1, if land play it, else draw; Partner"],
+  ["Tilda, Compleated Witch","BW","Phyrexian Human Warlock","3/3","Oil counters; remove counter → drain; creatures you make have oil counters"],
+  ["Tishana, Voice of Thunder","GU","Merfolk Shaman","7/7","Draw = # creatures you control; no max hand size"],
+  ["Tom Bombadil","WUBRG","Avatar","3/3","Saga lore counters added at beginning; cast Saga free each turn; all Sagas work"],
+  ["Toralf, God of Fury","RG","God","5/4","Indestructible when devoted; excess damage → redirect to any target"],
+  ["Toski, Bearer of Secrets","G","Squirrel","1/1","Indestructible; must attack; draw for each opp your creature hits"],
+  ["Toxrill, the Corrosive","BU","Slug","7/7","All non-Slug creatures get -1/-1 counters each turn; Slug tokens on death"],
+  ["Trelasarra, Moon Dancer","GW","Elf Cleric","2/2","Gain life → Scry 1 + +1/+1 counter"],
+  ["Trynn, Champion of Freedom","RW","Human Soldier","2/3","Attack → Human token; Partner"],
+  ["Tymna the Weaver","BW","Human Cleric","2/2","Lifelink; pay life = creatures dealt damage → draw"],
+  ["Ukkima, Stalking Shadow","GU","Wolf","2/3","Can't be blocked; leaves → deal damage = power; Partner"],
+  ["Ulrich of the Krallenhorde","RG","Human Werewolf","4/4","ETB +4/+4 to creature; when transforms → fight"],
+  ["Umbris, Fear Manifest","BU","Nightmare","2/2","Gets +1/+1 for each card exiled; ETB/attack → exile opp top"],
+  ["Urtet, Remnant of Memnarch","WUBRG","Myr","2/2","Myr untap; attack with Myr → draw; Myr get +1/+1"],
+  ["Uro, Titan of Nature's Wrath","GU","Elder Giant","6/6","Escape; ETB/attack → gain 3 life, draw, play land"],
+  ["Valduk, Keeper of the Flame","R","Human Shaman","3/1","Equipped/enchanted → Red Elemental tokens at combat"],
+  ["Valdrus the Broken","B","Human Warlock","2/3","Life drain triggers more draining"],
+  ["Varragoth, Bloodsky Sire","B","Demon Rogue","2/3","Boast: target player tutors to top"],
+  ["Vega, the Watcher","WU","Bird Spirit","2/2","Flying; cast from exile or from outside hand → draw"],
+  ["Vela the Night-Clad","BU","Human Wizard","4/4","Intimidate; your creatures have intimidate; leave → 1 damage each opp"],
+  ["Venser, Corpse Puppet","BU","Phyrexian Zombie Wizard","1/3","Lifelink, toxic 1; proliferate → Hollow Sentinel or give artifact creature flying/lifelink"],
+  ["Verazol, the Split Current","GU","Serpent","0/0","ETB counters = mana spent; remove 2 → copy kicked spell"],
+  ["Vial Smasher, Gleeful Grenadier","BR","Goblin Mercenary","3/2","Other outlaw ETB → deal 1 to opp"],
+  ["Viconia, Nightsinger's Disciple","B","Elf Cleric","2/3","Specialize; exile from GY"],
+  ["Vnwxt, Verbose Host","U","Homunculus","0/4","Start engines; no max hand size; max speed → draw 2 instead of 1"],
+  ["Vohar, Vodalian Desecrator","BU","Merfolk Wizard","1/2","Loot; if instant/sorcery discarded → drain each opp; sac → cast from GY"],
+  ["Vorthos, Steward of Myth","R","Human Gamer","1/3","Named character costs 5 colored mana less"],
+  ["Vraan, Executioner Thane","B","Phyrexian Vampire","2/2","Other creature dies → drain 2 from each opp (once per turn)"],
+  ["Wan Shi Tong, Librarian","U","Bird Spirit","1/1","Flash, flying, vigilance; ETB put X counters; draw X/2; opp searches → counter + draw"],
+  ["Wernog, Rider's Chaplain","BW","Human","1/2","ETB opp investigates or loses 1 life; you investigate extra; Partner-Friends forever"],
+  ["Wilson, Bear Comrade","G","Bear Warrior","2/2","Reach, trample, ward {2}, Specialize"],
+  ["Wilson, Refined Grizzly","G","Bear Warrior","2/2","Uncounterable; vigilance, reach, trample, ward {2}; Choose a Background"],
+  ["Wingnut, Bat on the Belfry","R","Bat Mutant","1/2","Alliance gives flying/menace/haste; attack → each other attacker +1/+0"],
+  ["Winter, Cursed Rider","BU","Human Warlock","3/2","Ward 2 life; artifacts have ward 2 life; exhaust to -X/-X non-artifacts"],
+  ["Wyll, Blade of Frontiers","R","Human Warlock","1/1","Roll more dice; dice roll → +1/+1 counter; Choose a Background"],
+  ["X","BU","Human Spy","2/2","Opponent can't cast X; put in opp hand to spy; cast their spells"],
+  ["You, Iterative Playtester","W","Human Gamer","1/3","Change numbers on playtest cards; reveal 8 to get all playtest cards"],
+  ["You, Magic Playtester","W","Human Gamer","1/3","Change numbers on playtest cards"],
+  ["Zahur, Glory's Past","BW","Zombie Cat Warrior","3/2","Start engines; sac creature → surveil; max speed → Zombie tokens on death"],
+  ["Zhao, the Moon Slayer","R","Human Soldier","2/2","Menace; nonbasic lands enter tapped; conqueror → all nonbasic = Mountains"],
+  ["Zimone, Quandrix Prodigy","GU","Human Wizard","1/2","Land from hand tapped; tap 4 → draw card (or 2 if 8+ lands)"],
+  ["Zoyowa Lava-Tongue","BR","Goblin Warlock","2/2","Deathtouch; descended → opp discards/sacs or takes 3 damage"],
+  ["Zuko, Conflicted","BR","Human Rogue","2/3","Choose unchosen effect each turn; costs include losing 2 life"],
+  ["Zuko, Firebending Master","R","Human Noble Ally","2/2","First strike; firebend X mana in combat; exp counter on combat spell"],
+  ["Zul Ashur, Lich Lord","B","Zombie Warlock","2/2","Ward 2 life; tap → cast Zombie from GY"],
+];
+
+const BRACKET_SIZE = 256;
+const COLOR_MAP = { W:'#d4b84a', U:'#3a8fd1', B:'#9b6dbd', R:'#e34234', G:'#3aaa5e' };
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function colorPips(colors) {
+  const letters = [...new Set(colors.replace(/[^WUBRG]/g, ''))];
+  return letters.map(c =>
+    `<span style="display:inline-block;width:9px;height:9px;border-radius:50%;background:${COLOR_MAP[c]||'#888'};flex-shrink:0;"></span>`
+  ).join('');
+}
+
+const shuffled = shuffle(RAW);
+const seeded = Array.from({ length: BRACKET_SIZE }, (_, i) => shuffled[i % shuffled.length]);
+const totalRounds = Math.log2(BRACKET_SIZE);
+let currentRound = 1;
+let rounds = [];
+
+function buildRound1() {
+  const matchups = [];
+  for (let i = 0; i < BRACKET_SIZE; i += 2)
+    matchups.push({ a: seeded[i], b: seeded[i+1], winner: null });
+  rounds = [matchups];
+}
+
+function renderRound() {
+  const r = rounds[currentRound - 1];
+  const decided = r.filter(m => m.winner).length;
+  const total = r.length;
+  const fieldSize = BRACKET_SIZE / Math.pow(2, currentRound - 1);
+
+  document.getElementById('stat-round').textContent = currentRound;
+  document.getElementById('stat-total').textContent = totalRounds;
+  document.getElementById('stat-remaining').textContent = fieldSize;
+  document.getElementById('stat-decided').textContent = `${decided} / ${total}`;
+
+  const prevDecided = rounds.slice(0, currentRound - 1).reduce((s, rnd) => s + rnd.length, 0);
+  const totalMatchups = BRACKET_SIZE - 1;
+  document.getElementById('prog').style.width = Math.round((prevDecided + decided) / totalMatchups * 100) + '%';
+
+  // Tabs
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  for (let i = 1; i <= rounds.length; i++) {
+    const rnd = rounds[i - 1];
+    const sz = BRACKET_SIZE / Math.pow(2, i - 1);
+    const label = sz === 2 ? 'Finals' : sz === 4 ? 'Semifinals' : sz === 8 ? 'Quarterfinals' : `Round ${i} (${sz})`;
+    const isDone = rnd.every(m => m.winner);
+    const btn = document.createElement('button');
+    btn.className = 'tab' + (i === currentRound ? ' active' : '') + (isDone && i !== currentRound ? ' done' : '');
+    btn.textContent = label;
+    btn.onclick = () => { currentRound = i; renderRound(); };
+    tabs.appendChild(btn);
+  }
+
+  // Matchups
+  const container = document.getElementById('matchups');
+  container.innerHTML = '';
+
+  r.forEach((m, idx) => {
+    const div = document.createElement('div');
+    div.className = 'matchup' + (m.winner ? ' decided' : '');
+
+    const numEl = document.createElement('div');
+    numEl.className = 'matchup-num';
+    numEl.textContent = `Match ${idx + 1}`;
+    div.appendChild(numEl);
+
+    ['a', 'b'].forEach((side, si) => {
+      if (si === 1) { const sep = document.createElement('div'); sep.className = 'sep'; div.appendChild(sep); }
+      const card = m[side];
+      const isWinner = m.winner === side;
+      const isLoser = m.winner && m.winner !== side;
+
+      const row = document.createElement('div');
+      row.className = 'contestant' + (isWinner ? ' winner' : '') + (isLoser ? ' loser' : '');
+
+      const pips = document.createElement('div');
+      pips.className = 'color-pips';
+      pips.innerHTML = colorPips(card[1]);
+
+      const nameEl = document.createElement('span');
+      nameEl.className = 'name';
+      nameEl.textContent = card[0];
+
+      const metaEl = document.createElement('span');
+      metaEl.className = 'meta';
+      metaEl.textContent = `${card[2]} · ${card[3]}`;
+
+      row.appendChild(pips);
+      row.appendChild(nameEl);
+      row.appendChild(metaEl);
+
+      if (!m.winner) {
+        const btn = document.createElement('button');
+        btn.className = 'pick-btn';
+        btn.textContent = 'Advance';
+        btn.onclick = e => { e.stopPropagation(); pick(idx, side); };
+        row.appendChild(btn);
+        row.onclick = () => pick(idx, side);
+      }
+
+      div.appendChild(row);
+    });
+
+    container.appendChild(div);
+  });
+
+  if (decided === total && currentRound < totalRounds) {
+    const btn = document.createElement('button');
+    btn.className = 'advance-btn';
+    const nextSz = BRACKET_SIZE / Math.pow(2, currentRound);
+    const nextLabel = nextSz === 2 ? 'Finals' : nextSz === 4 ? 'Semifinals' : nextSz === 8 ? 'Quarterfinals' : `Round ${currentRound + 1}`;
+    btn.textContent = `Advance to ${nextLabel} →`;
+    btn.onclick = advanceRound;
+    container.appendChild(btn);
+  }
+
+  if (decided === total && currentRound === totalRounds) showChampion();
+  else document.getElementById('champion').innerHTML = '';
+}
+
+function pick(idx, side) {
+  const r = rounds[currentRound - 1];
+  if (r[idx].winner) return;
+  r[idx].winner = side;
+  renderRound();
+}
+
+function advanceRound() {
+  const winners = rounds[currentRound - 1].map(m => m[m.winner]);
+  const next = [];
+  for (let i = 0; i < winners.length; i += 2)
+    next.push({ a: winners[i], b: winners[i+1], winner: null });
+  rounds.push(next);
+  currentRound++;
+  renderRound();
+}
+
+function showChampion() {
+  const r = rounds[currentRound - 1];
+  const champ = r[0][r[0].winner];
+  document.getElementById('champion').innerHTML = `
+    <div class="champion-banner">
+      <div class="champion-label">⚔ Your Commander ⚔</div>
+      <div class="champion-name">${champ[0]}</div>
+      <div class="champion-meta">${champ[2]} &bull; ${champ[3]} &bull; Colors: ${champ[1]}</div>
+      <div class="champion-text">${champ[4]}</div>
+      <button class="restart-btn" onclick="restart()">Run a New Bracket</button>
+    </div>
+  `;
+}
+
+function restart() {
+  buildRound1();
+  currentRound = 1;
+  renderRound();
+}
+
+buildRound1();
+renderRound();
+</script>
+</body>
+</html>
